@@ -48,19 +48,22 @@ void main(){vec2 s=vec2(v.x,1.-v.y)*u_res;float b=texture(u_tex,s/u_bs/vec2(330.
  vec3 c=ba*(.30+b*1.2)*(.42+.7*vg);c+=hi*li*(.07+b*.42)*.5;c+=hi*ca*(.035+b*.2)*(.35+.65*vg);
  o=vec4(c*u_amb,1.);}`);
     PO = program(`#version 300 es
-layout(location=0)in vec2 a;uniform vec2 u_res,u_o,u_off,u_ptr;uniform float u_s,u_t,u_breath,u_near;out vec2 v_p,v_s;
-void main(){vec2 p=a;float guard=smoothstep(36.,125.,distance(a,vec2(410.,465.)));
- vec2 cm=vec2(545.,285.);float wm=(1.-smoothstep(110.,380.,distance(a,cm)))*guard;p+=normalize(a-cm+1e-3)*wm*u_breath*7.;
+layout(location=0)in vec2 a;uniform vec2 u_res,u_o,u_off,u_ptr;uniform float u_s,u_t,u_breath,u_near,u_rot,u_flow;out vec2 v_p,v_s;
+void main(){vec2 p=a;float guard=smoothstep(40.,130.,distance(a,vec2(448.,512.)));
+ vec2 cm=vec2(545.,285.);float wm=(1.-smoothstep(110.,380.,distance(a,cm)))*guard;p+=normalize(a-cm+1e-3)*wm*u_breath*15.;
  float wa=smoothstep(170.,600.,distance(a,vec2(560.,330.)))*guard;
- p+=wa*vec2(sin(u_t*.62+a.y*.0065)+.5*sin(u_t*.37+a.x*.011),cos(u_t*.51+a.x*.006)+.5*sin(u_t*.43+a.y*.009))*6.;
+ p+=wa*vec2(sin(u_t*.62+a.y*.0065)+.5*sin(u_t*.37+a.x*.011),cos(u_t*.51+a.x*.006)+.5*sin(u_t*.43+a.y*.009))*u_flow;
  p+=wa*normalize(u_ptr-a+1e-3)*u_near*5.;
- vec2 s=u_o+p*u_s+u_off;v_p=a;v_s=s;${PX}}`, HEAD + `in vec2 v_p,v_s;out vec4 o;uniform sampler2D u_tex;uniform vec4 u_sw[7];uniform vec2 u_lp,u_look;uniform float u_shadow,u_pr,u_pa;
+ vec2 c0=vec2(631.,771.),dc=p-c0;float cr=cos(u_rot),sr=sin(u_rot);p=c0+vec2(cr*dc.x-sr*dc.y,sr*dc.x+cr*dc.y);
+ vec2 s=u_o+p*u_s+u_off;v_p=a;v_s=s;${PX}}`, HEAD + `in vec2 v_p,v_s;out vec4 o;uniform sampler2D u_tex;uniform vec4 u_sw[7];uniform vec2 u_lp,u_look;uniform float u_shadow,u_pr,u_pa,u_blink;
 void main(){vec2 p=v_p;
  for(int i=0;i<7;i++){vec2 c=u_sw[i].xy;vec2 d=p-c;float w=1.-smoothstep(0.,u_sw[i].z,length(d));w=w*w*(3.-2.*w);float an=-u_sw[i].w*w;float cs=cos(an),sn=sin(an);p=c+vec2(cs*d.x-sn*d.y,sn*d.x+cs*d.y);}
- vec2 e=(p-vec2(410.,465.))/vec2(27.,24.);float de=length(e);if(de<1.){p-=u_look*(1.-smoothstep(.3,1.,de))*5.;}
+ vec2 e=(p-vec2(448.,512.))/vec2(40.,33.);float de=length(e);if(de<1.){p-=u_look*(1.-smoothstep(.25,1.,de))*6.;}
  vec2 uv=p/vec2(${TW}.,${TH}.);
  if(u_shadow>.5){float a=textureLod(u_tex,uv,4.6).a;o=vec4(0,0,0,a*.5);return;}
  vec4 t=texture(u_tex,uv);if(t.a<.004){o=vec4(0);return;}vec3 c=t.rgb/t.a;
+ if(de<1.3&&u_blink>.01){float lid=-1.3+2.7*u_blink;float m=smoothstep(.1,-.1,e.y-lid)*(1.-smoothstep(1.05,1.3,de));
+  vec4 lt=texture(u_tex,(p+vec2(-12.,-66.))/vec2(${TW}.,${TH}.));vec3 l=lt.rgb/max(lt.a,.01);l=mix(l*.92,vec3(.28,.03,.2),smoothstep(.22,0.,abs(e.y-lid))*.8);c=mix(c,l,m);}
  float n=vn(v_p*.007+vec2(u_t*.11,-u_t*.08));c*=1.+(n-.5)*.2;
  float ring=exp(-pow((distance(v_p,vec2(600.,640.))-u_pr)/90.,2.))*u_pa;c+=c*ring*.55+vec3(.25,.5,.6)*ring*.12;
  float k=wash(v_s);c=mix(c,camo(c),k);
@@ -129,11 +132,12 @@ void main(){float d=length(v);
   /* desktop: leque abaixo do polvo (angulo a partir do eixo x, sentido horario; raio em fracao da altura do polvo). celular: anel */
   const ANG = [148, 32, 106, 74, 172, 8, 127, 53], RAD = [0.64, 0.64, 0.88, 0.88, 0.545, 0.545, 0.78, 0.78], /* celular: polvo grande no meio e os pratos em duas colunas, uma de cada lado (lado, altura em fracao da cena, recuo em px) */
   MOB = [[-1, 0.12, 0], [1, 0.12, 0], [-1, -0.12, 0], [1, -0.12, 0], [-1, 0.36, 14], [1, 0.36, 14], [-1, -0.36, 14], [1, -0.36, 14]];
-  const arms = ANG.map((_, i) => ({ i, g: 0, v: 0, on: false, wait: 0, ph: i * 1.7 + 0.4, lift: 0, tilt: 0, X: new Float32Array(M), Y: new Float32Array(M), HW: new Float32Array(M), sg: 1, split: M, pl: [0, 0, 0], live: false, s0: 0, s1: 0, k0: 0, k1: 0, k2: 0 }));
+  const arms = ANG.map((_, i) => ({ i, g: 0, v: 0, on: false, wait: 0, ph: i * 1.7 + 0.4, lift: 0, tilt: 0, of: 0, ofv: 0, X: new Float32Array(M), Y: new Float32Array(M), HW: new Float32Array(M), sg: 1, split: M, pl: [0, 0, 0], live: false, s0: 0, s1: 0, k0: 0, k1: 0, k2: 0 }));
   /* pontas enroladas da imagem (px da textura, com a margem): centro, raio, amplitude, velocidade, fase */
   const SW = [[906, 143, 78, 0.5, 0.9, 0], [1125, 360, 60, 0.6, 1.2, 1.7], [844, 345, 66, 0.3, 0.8, 3.1], [1058, 755, 76, 0.5, 1.0, 4.4], [412, 962, 82, 0.55, 0.7, 2.2], [250, 1372, 66, 0.6, 1.1, 5.3], [934, 1411, 66, 0.6, 0.95, 0.8]];
   const swU = new Float32Array(28);
-  const st = { from: 0, to: 0, rad: 9000, org: [0, 0], lx: 0, ly: 0, amb: RM ? 1 : 0, born: -1, pr: 0, pa: 0, look: [0, 0], near: 0, startle: 0, jug: 0, prev: 0 };
+  const st = { from: 0, to: 0, rad: 9000, org: [0, 0], lx: 0, ly: 0, amb: RM ? 1 : 0, born: -1, pr: 0, pa: 0, look: [0, 0], near: 0, startle: 0, jug: 0, prev: 0, bx: 0, by: 0, rot: 0, hop: 0, hv: 0, jt: -99, nextJet: 3.5, bt: -99, nextBlink: 2.2, nextOffer: 5 };
+  const jb = [];
   const bub = []; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 26; i++) bub.push({ x: rnd(), y: rnd(), r: 2 + Math.pow(rnd(), 2.2) * 9, s: 0.35 + rnd() * 0.9, ph: rnd() * 6.28 });
   let G = null, T = {}, ready = false;
@@ -166,11 +170,12 @@ void main(){float d=length(v);
   function solve(a, t, dt) {
     const pd = G.pd, f = clamp(a.g), over = a.g - f, sl = G.slot[a.i], sdx = sl[0] - G.cx, sdy = sl[1] - G.cy, sdl = Math.hypot(sdx, sdy) || 1, ca = sdx / sdl, sa = sdy / sdl;
     let Tx = sl[0], Ty = sl[1];
+    if (!RM) { Tx += Math.sin(t * 0.6 + a.ph) * pd * 0.04 + ca * a.of * pd * 0.5; Ty += Math.cos(t * 0.75 + a.ph * 1.3) * pd * 0.055 + sa * a.of * pd * 0.5 - a.of * pd * 0.12; }
     const r = cv.getBoundingClientRect(), live = !COARSE && performance.now() / 1000 - ptr.t < 2.5, px = ptr.x - r.left, py = ptr.y - r.top;
     const near = live ? Math.max(0, 1 - Math.hypot(px - Tx, py - Ty) / (pd * 2.1)) : 0; a.lift = lerp(a.lift, near, 1 - Math.pow(0.02, dt));
     if (a.lift > 0.002) { const dx = px - Tx, dy = py - Ty, L = Math.hypot(dx, dy) || 1; Tx += dx / L * a.lift * pd * 0.16; Ty += dy / L * a.lift * pd * 0.16; }
     Tx += ca * over * pd * 0.9; Ty += sa * over * pd * 0.9;
-    const Bx = G.cx + ca * G.oh * 0.09, By = G.cy + sa * G.oh * 0.09 + G.oh * 0.03;
+    const Bx = G.cx + st.bx + ca * G.oh * 0.09, By = G.cy + st.by + sa * G.oh * 0.09 + G.oh * 0.03, jq = t - st.jt;
     const dx = Tx - Bx, dy = Ty - By, L0 = Math.hypot(dx, dy) || 1, angB = Math.atan2(-dy, -dx);
     let sg = 1; { const ex = Math.cos(angB + 1.5708), ey = Math.sin(angB + 1.5708); if (G.mode === 'fan' && (a.i === 2 || a.i === 3) ? ex * Math.sign(ca) > 0 : G.mode === 'tall' ? ex * Math.sign(ca) < 0 : ey + ex * Math.sign(ca) * 0.6 < 0) sg = -1; }
     a.sg = sg;
@@ -197,7 +202,8 @@ void main(){float d=length(v);
     let wx = 0, wy = 0;
     if (!RM) for (let i = 1; i < M; i++) {
       if (i <= iW) { const s = i / (M - 1), tx = X[Math.min(M - 1, i + 1)] - X[i - 1], ty = Y[Math.min(M - 1, i + 1)] - Y[i - 1], l = Math.hypot(tx, ty) || 1;
-        const am = pd * 0.065 * Math.pow(s / sT, 1.5) * (Math.sin(1.45 * t - 4.2 * s + a.ph) + 0.45 * Math.sin(0.7 * t - 2.1 * s + a.ph * 1.7)) + a.v * pd * 0.05 * s;
+        const rip = jq < 1.6 ? Math.exp(-Math.pow((s - jq * 0.95) / 0.17, 2)) * (a.i % 2 ? 1 : -1) : 0;
+        const am = pd * 0.1 * Math.pow(s / sT, 1.5) * (Math.sin(1.45 * t - 4.2 * s + a.ph) + 0.45 * Math.sin(0.7 * t - 2.1 * s + a.ph * 1.7)) + a.v * pd * 0.05 * s + rip * pd * 0.16;
         wx = -ty / l * am; wy = tx / l * am; }
       FX[i] = wx; FY[i] = wy;
     }
@@ -214,7 +220,7 @@ void main(){float d=length(v);
     }
     const e = smooth(sT - 0.22, sT + 0.02, f);
     a.pl[0] = lerp(cxr, Px, e); a.pl[1] = lerp(cyr, Py, e); a.pl[2] = smooth(0.28, 0.6, f) * (1 + over * 0.5);
-    a.split = f > 0.985 ? iS : M; a.tilt = lerp(a.tilt, (RM ? 0 : Math.sin(t * 0.9 + a.ph) * 0.07) + a.v * 0.1, 0.2);
+    a.split = f > 0.985 ? iS : M; a.tilt = lerp(a.tilt, (RM ? 0 : Math.sin(t * 0.9 + a.ph) * 0.09) + a.v * 0.1 + a.of * 0.5, 0.2);
   }
   /* escreve a fita e as ventosas de um braco nos buffers */
   let nSuk = 0;
@@ -253,7 +259,21 @@ void main(){float d=length(v);
     if (RM) { st.lx = G.cx - G.oh * 0.2; st.ly = G.cy - G.oh * 0.22; } else { st.lx = lerp(st.lx, tx, fl); st.ly = lerp(st.ly, ty, fl); }
     if (st.rad < 8000) st.rad += dt * (520 + st.rad * 1.1);
     st.pr += dt * 900; st.pa *= Math.pow(0.12, dt); st.startle *= Math.pow(0.2, dt);
-    const ex = G.ox + 410 * G.s, ey = G.oy + 465 * G.s, lx = tx - ex, ly = ty - ey, ll = Math.hypot(lx, ly) || 1, lg = Math.min(1, ll / 260);
+    if (!RM) {
+      const mm = G.mob ? 1.45 : 1, oh = G.oh;
+      /* impulso de nado a cada 6-10 s: o corpo contrai e sobe, solta bolhas, a pele pulsa e uma onda desce pelos bracos */
+      if (tt > st.nextJet) { st.jt = tt; st.nextJet = tt + 6 + rnd() * 4; st.hv -= oh * 0.42 * mm; st.pr = 0; st.pa = Math.max(st.pa, 0.7);
+        for (let i = 0; i < 8; i++) jb.push({ x: G.ox + st.bx + (380 + rnd() * 120) * G.s, y: G.oy + st.by + (560 + rnd() * 80) * G.s, vx: -20 - rnd() * 40, vy: -30 - rnd() * 60, r: 2 + rnd() * 5, t: 0, life: 1.4 + rnd() * 1.2 }); }
+      st.hv += -st.hop * 40 * dt; st.hv *= Math.pow(0.02, dt); st.hop += st.hv * dt;
+      st.bx = Math.sin(tt * 0.5 + 2) * oh * 0.011 * mm; st.by = (Math.sin(tt * 0.9) * 0.016 + Math.sin(tt * 0.37 + 1) * 0.009) * oh * mm + st.hop;
+      st.rot = Math.sin(tt * 0.42) * 0.042 + Math.sin(tt * 0.9 + 1) * 0.015 - st.hv / oh * 0.12;
+      if (tt > st.nextBlink) { st.bt = tt; st.nextBlink = tt + (rnd() < 0.22 ? 0.42 : 3 + rnd() * 4.5); }
+      /* de vez em quando um braco oferece o prato */
+      if (tt > st.nextOffer) { st.nextOffer = tt + 3.5 + rnd() * 3; if (count > 0) arms[Math.min(count - 1, (rnd() * count) | 0)].ofv += 3.4; }
+      arms.forEach((a) => { a.ofv += -a.of * 34 * dt; a.ofv *= Math.pow(0.008, dt); a.of += a.ofv * dt; });
+    }
+    const jet = RM ? 0 : Math.exp(-Math.max(0, tt - st.jt) * 2.4) * (tt - st.jt < 3 ? 1 : 0), bq = (tt - st.bt) / 0.26, blink = RM || bq < 0 || bq > 1 ? 0 : Math.pow(Math.sin(bq * Math.PI), 0.7);
+    const ex = G.ox + st.bx + 448 * G.s, ey = G.oy + st.by + 512 * G.s, lx = tx - ex, ly = ty - ey, ll = Math.hypot(lx, ly) || 1, lg = Math.min(1, ll / 260);
     if (!RM) { st.look[0] = lerp(st.look[0], lx / ll * lg, 1 - Math.pow(0.01, dt)); st.look[1] = lerp(st.look[1], ly / ll * lg, 1 - Math.pow(0.01, dt)); }
     st.near = lerp(st.near, idle ? 0 : clamp(1.3 - Math.hypot(tx - G.cx, ty - G.cy) / (G.oh * 0.9)), fl);
     /* bracos */
@@ -273,10 +293,10 @@ void main(){float d=length(v);
     const sh = G.oh * 0.03;
     const octo = (shadow) => {
       u = use(PO); gl.bindVertexArray(meshV); gl.bindTexture(gl.TEXTURE_2D, tex.octo); gl.uniform1i(u.u_tex, 0);
-      gl.uniform2f(u.u_o, G.ox, G.oy); gl.uniform1f(u.u_s, G.s); gl.uniform2f(u.u_off, shadow ? sh * 0.7 : 0, shadow ? sh : 0); gl.uniform1f(u.u_shadow, shadow ? 1 : 0);
+      gl.uniform2f(u.u_o, G.ox + st.bx, G.oy + st.by); gl.uniform1f(u.u_s, G.s); gl.uniform1f(u.u_rot, st.rot); gl.uniform1f(u.u_flow, 13); gl.uniform1f(u.u_blink, blink); gl.uniform2f(u.u_off, shadow ? sh * 0.7 : 0, shadow ? sh : 0); gl.uniform1f(u.u_shadow, shadow ? 1 : 0);
       gl.uniform2f(u.u_ptr, (st.lx - G.ox) / G.s, (st.ly - G.oy) / G.s); gl.uniform1f(u.u_near, RM ? 0 : st.near);
-      gl.uniform1f(u.u_breath, RM ? 0 : Math.sin(tt * (1.15 + st.startle * 2.2)) * (1 + st.startle));
-      for (let i = 0; i < 7; i++) { const s = SW[i]; swU[i * 4] = s[0]; swU[i * 4 + 1] = s[1]; swU[i * 4 + 2] = s[2]; swU[i * 4 + 3] = RM ? 0 : s[3] * (Math.sin(tt * s[4] + s[5]) * 0.75 + Math.sin(tt * s[4] * 0.43 + s[5] * 2.3) * 0.35) + st.startle * 0.7 + st.near * 0.18; }
+      { const br = Math.sin(tt * (1.15 + st.startle * 2.2)); gl.uniform1f(u.u_breath, RM ? 0 : (br > 0 ? br : br * 0.6) * (1 + st.startle) - jet * 1.5); }
+      for (let i = 0; i < 7; i++) { const s = SW[i]; swU[i * 4] = s[0]; swU[i * 4 + 1] = s[1]; swU[i * 4 + 2] = s[2]; swU[i * 4 + 3] = RM ? 0 : s[3] * 1.5 * (Math.sin(tt * s[4] + s[5]) * 0.75 + Math.sin(tt * s[4] * 0.43 + s[5] * 2.3) * 0.35) + st.startle * 0.7 + st.near * 0.18 + jet * 0.55; }
       gl.uniform4fv(u.u_sw, swU); gl.uniform2f(u.u_lp, st.lx, st.ly); gl.uniform2f(u.u_look, st.look[0], st.look[1]); gl.uniform1f(u.u_pr, st.pr); gl.uniform1f(u.u_pa, RM ? 0 : st.pa);
       gl.drawElements(gl.TRIANGLES, meshN, gl.UNSIGNED_SHORT, 0);
     };
@@ -301,13 +321,15 @@ void main(){float d=length(v);
     if (n === 9 && !burl && arms.every((a) => a.g > 0.9)) { st.jug += dt * 1.1; const ORD = [3, 7, 6, 2, 0, 4, 5, 1], q0 = st.jug % 8, i = q0 | 0, q = q0 - i, a = arms[ORD[i]].pl, b = arms[ORD[(i + 1) % 8]].pl, d = G.pd;
       plate(tex.plate[(i + 5) % 8], lerp(a[0], b[0], q), lerp(a[1], b[1], q) - Math.sin(q * Math.PI) * d * 0.55, d * 0.78, q * 6.28, 1); }
     /* 7. bolhas */
-    if (!RM) { gl.uniform1f(u.u_mode, 1); bub.forEach((b) => { const yy = 1 - ((tt * 0.035 * b.s + b.y) % 1), x = b.x * G.w + Math.sin(tt * 0.9 * b.s + b.ph) * 14, al = smooth(0, 0.12, yy) * smooth(1, 0.85, yy); sprite(u, x, yy * (G.h + 40) - 20, b.r * (G.mob ? 0.7 : 1), 0, 0.75 * al); }); }
+    if (!RM) { gl.uniform1f(u.u_mode, 1); bub.forEach((b) => { const yy = 1 - ((tt * 0.035 * b.s + b.y) % 1), x = b.x * G.w + Math.sin(tt * 0.9 * b.s + b.ph) * 14, al = smooth(0, 0.12, yy) * smooth(1, 0.85, yy); sprite(u, x, yy * (G.h + 40) - 20, b.r * (G.mob ? 0.7 : 1), 0, 0.75 * al); });
+      for (let i = jb.length - 1; i >= 0; i--) { const b = jb[i]; b.t += dt; if (b.t > b.life) { jb.splice(i, 1); continue; } b.vy -= 70 * dt; b.vx *= Math.pow(0.3, dt); b.x += (b.vx + Math.sin(tt * 5 + i) * 12) * dt; b.y += b.vy * dt; sprite(u, b.x, b.y, b.r * (G.mob ? 0.75 : 1) * (1 + b.t * 0.3), 0, 0.9 * smooth(0, 0.12, b.t) * smooth(b.life, b.life * 0.6, b.t)); } }
     gl.bindVertexArray(null);
   }
 
   /* ---------- casa (camuflagem) e toque ---------- */
   houseSubs.push((h, at) => { st.from = st.to; st.to = h === 'burlington' ? 1 : 0; st.org = at && at.length === 2 && G ? at : G ? [G.cx, G.cy] : [0, 0]; st.rad = RM ? 9000 : 0.1; st.startle = 1; st.pr = 0; st.pa = 1; });
   CS.camo = () => setHouse(house() === 'boston' ? 'burlington' : 'boston');
+  CS.v2 = st;
   if (!COARSE) cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(); setHouse(house() === 'boston' ? 'burlington' : 'boston', [e.clientX - r.left, e.clientY - r.top]); });
   else cv.addEventListener('pointerdown', () => { st.startle = 1; st.pr = 0; st.pa = 1; }, { passive: true });
 
