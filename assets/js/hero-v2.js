@@ -68,7 +68,7 @@ void main(){vec2 p=v_p;
  o=vec4(c*u_amb,1.)*t.a;}`);
     PA = program(`#version 300 es
 layout(location=0)in vec2 a;layout(location=1)in vec4 b;layout(location=2)in vec2 c;uniform vec2 u_res,u_off;out vec4 v_d;out vec2 v_tan,v_s;
-void main(){vec2 s=a+u_off;v_d=b;v_tan=c;v_s=s;${PX}}`, HEAD + `in vec4 v_d;in vec2 v_tan,v_s;out vec4 o;uniform float u_side,u_seed,u_shadow;
+void main(){vec2 s=a+u_off;v_d=b;v_tan=c;v_s=s;${PX}}`, HEAD + `in vec4 v_d;in vec2 v_tan,v_s;out vec4 o;uniform float u_side,u_seed,u_shadow,u_tex;uniform sampler2D u_skin;
 void main(){float x=v_d.x,sl=v_d.y,q=v_d.z;float ax=abs(x);float aa=1.-smoothstep(1.-fwidth(x)*1.6,1.,ax);
  if(u_shadow>.5){o=vec4(0,0,0,aa*.36*(1.-ax*ax*.6));return;}
  float nz=sqrt(max(0.,1.-x*x));vec2 T=normalize(v_tan),Nn=vec2(-T.y,T.x);
@@ -79,7 +79,11 @@ void main(){float x=v_d.x,sl=v_d.y,q=v_d.z;float ax=abs(x);float aa=1.-smoothste
  float pt=smoothstep(.6,.78,vn(vec2(q*.42,wr*.8)+u_seed*3.));alb=mix(alb,mix(vec3(.34,.26,.84),vec3(.42,.74,.95),hs),pt*.32);
  float un=smoothstep(.0,.95,x*u_side);alb=mix(alb,mix(vec3(.52,.24,.80),vec3(.22,.48,.90),.3+hs*.4),un*.85);
  alb*=mix(.74,1.,edge);
- vec2 bump=-best*1.15*edge;vec3 N0=normalize(vec3(Nn*x*1.02,nz+.12));vec3 N=normalize(vec3(T*bump.x+Nn*(x*1.02+bump.y*nz),nz+.2));
+ vec2 bump=-best*1.15*edge;
+ if(u_tex>.5){vec2 tuv=vec2(q*.064+u_seed*.37,wr*.043+u_seed*.19);vec3 tx=texture(u_skin,tuv).rgb;float l0=dot(tx,vec3(.3,.5,.2));
+  float lx=dot(texture(u_skin,tuv+vec2(.0018,0.)).rgb,vec3(.3,.5,.2)),ly=dot(texture(u_skin,tuv+vec2(0.,.0018)).rgb,vec3(.3,.5,.2));
+  alb=mix(tx,tx*vec3(.55,.62,1.25)+vec3(.02,.06,.16),un*.7);bump=vec2(l0-lx,l0-ly)*2.8;edge=.85;hs=.5;}
+ vec3 N0=normalize(vec3(Nn*x*1.02,nz+.12));vec3 N=normalize(vec3(T*bump.x+Nn*(x*1.02+bump.y*nz),nz+.2));
  vec3 L=normalize(vec3(-.42,-.62,.66)),H=normalize(L+vec3(0,0,1));float df=clamp((dot(N,L)+.38)/1.38,0.,1.);float d0=clamp((dot(N0,L)+.3)/1.3,0.,1.);
  float sp=pow(max(dot(N,H),0.),46.)*.7*edge;float rim=pow(1.-nz,2.4);
  alb+=vec3(.26,.22,.10)*d0*d0*d0*(.4+.6*hs)*(1.-un);
@@ -145,7 +149,7 @@ void main(){float d=length(v);
     else {
       /* a coluna de texto (cartao da reserva ou o da lista de Burlington) define onde o polvo cabe */
       const r = cv.getBoundingClientRect(); let right = 0; [card, $('#soon')].forEach((el) => { if (el) { const q = el.getBoundingClientRect(); if (q.width > 0) right = Math.max(right, q.right - r.left); } });
-      if (right > 0) trKeep = right; const tr = Math.max(w * 0.3, (trKeep || w * 0.36) + 28), reg = w - 10 - tr, top = 84, bot = h - 18;
+      if (right > 0) trKeep = right; const tr = Math.max(w * 0.3, (trKeep || w * 0.36) + 28), reg = w - 10 - tr, top = 84, bot = Math.min(h, Math.max(420, innerHeight - Math.max(0, r.top + scrollY))) - 26;
       cx = tr + reg / 2 - 6;
       if (reg < 420) { mode = 'tall'; pd = clamp(reg * 0.27, 48, 72); oh = Math.min(reg * 1.22, (bot - top) * 0.42); cy = top + oh * 0.5;
         for (let i = 0; i < 8; i++) { const row = i >> 1, sd = i % 2 ? 1 : -1; slot.push([cx + sd * reg * (0.36 - row * 0.085), cy + oh * 0.5 + pd * 0.62 + row * pd * 1.12 + (i % 2) * pd * 0.3]); } }
@@ -276,12 +280,13 @@ void main(){float d=length(v);
       gl.uniform4fv(u.u_sw, swU); gl.uniform2f(u.u_lp, st.lx, st.ly); gl.uniform2f(u.u_look, st.look[0], st.look[1]); gl.uniform1f(u.u_pr, st.pr); gl.uniform1f(u.u_pa, RM ? 0 : st.pa);
       gl.drawElements(gl.TRIANGLES, meshN, gl.UNSIGNED_SHORT, 0);
     };
+    const skinOn = tex.skin ? 1 : 0;
     const tube = (a, i, top) => { const first = i * M * 2, sp = Math.min(a.split, M - 1); gl.uniform1f(u.u_side, a.sg); gl.uniform1f(u.u_seed, i * 7.31 + 1.7);
       if (!top) gl.drawArrays(gl.TRIANGLE_STRIP, first, (sp + 1) * 2); else if (a.split < M) gl.drawArrays(gl.TRIANGLE_STRIP, first + sp * 2, (M - sp) * 2); };
     const armsShadow = () => { u = use(PA); gl.bindVertexArray(armV); gl.uniform1f(u.u_shadow, 1); gl.uniform2f(u.u_off, sh * 0.6, sh * 0.9); arms.forEach((a, i) => { if (a.live) tube(a, i, false); }); };
     /* cada braco: fita e depois as ventosas dele, para um braco da frente cobrir as ventosas do de tras */
     const armsPass = (top) => { arms.forEach((a, i) => { if (!a.live || (top && a.split >= M)) return;
-      u = use(PA); gl.bindVertexArray(armV); gl.uniform1f(u.u_shadow, 0); gl.uniform2f(u.u_off, 0, 0); tube(a, i, top);
+      u = use(PA); gl.bindVertexArray(armV); gl.uniform1f(u.u_shadow, 0); gl.uniform2f(u.u_off, 0, 0); gl.uniform1f(u.u_tex, skinOn); gl.uniform1i(u.u_skin, 1); tube(a, i, top);
       const k0 = top ? a.k1 : a.k0, k1 = top ? a.k2 : a.k1; if (k1 > k0) { u = use(PS); gl.bindVertexArray(sukV); gl.bindTexture(gl.TEXTURE_2D, tex.suck); gl.uniform1i(u.u_tex, 0); gl.drawArrays(gl.TRIANGLES, k0, k1 - k0); } }); };
     /* 2. sombras, 3. bracos por tras do corpo, 4. o polvo */
     octo(true); if (any) { armsShadow(); armsPass(false); }
@@ -306,10 +311,12 @@ void main(){float d=length(v);
   if (!COARSE) cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(); setHouse(house() === 'boston' ? 'burlington' : 'boston', [e.clientX - r.left, e.clientY - r.top]); });
   else cv.addEventListener('pointerdown', () => { st.startle = 1; st.pr = 0; st.pa = 1; }, { passive: true });
 
-  const tex = { plate: [] };
-  Promise.all([load(cv.clientWidth < 761 ? A['octo2-640'] : A.octo2), load(A.brick), load(A.sucker2)]).then(([o, b, s]) => {
+  const tex = { plate: [] }, AV = (k) => A[k] + (root.dataset.v ? '?v=' + root.dataset.v : '');
+  Promise.all([load(AV(cv.clientWidth < 761 ? 'octo2-640' : 'octo2')), load(AV('brick')), load(AV('sucker2'))]).then(([o, b, s]) => {
     tex.octo = texture(o); tex.brick = texture(b, true); tex.suck = texture(s);
-    for (let i = 0; i < 8; i++) load(A['plate-' + (i + 1)]).then((im) => { tex.plate[i] = texture(im); }).catch(() => {});
+    /* pele dos bracos (unidade 1); ?skin=0 volta para a pele gerada, para comparar */
+    if (!/[?&]skin=0/.test(location.search)) load(AV('skin2')).then((im) => { gl.activeTexture(gl.TEXTURE1); tex.skin = texture(im, true); gl.activeTexture(gl.TEXTURE0); }).catch(() => {});
+    for (let i = 0; i < 8; i++) load(AV('plate-' + (i + 1))).then((im) => { tex.plate[i] = texture(im); }).catch(() => {});
     if (house() === 'burlington') { st.from = st.to = 1; }
     root.classList.add('gl'); ready = true;
   }).catch((e) => console.warn('hero v2', e));
