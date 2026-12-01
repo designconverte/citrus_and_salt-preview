@@ -83,6 +83,10 @@ const T = { n: 2 };
     b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const q = btns[(i + d + btns.length) % btns.length]; q.focus(); q.click(); } });
   });
   setN(2, true);
+  /* V2 no celular: passo 1 = quantos, passo 2 = data e hora (o CSS so aplica os passos nesse caso) */
+  const next = $('#tblNext'), back = $('#tblBack'), steps = root.dataset.hero === 'v2' && next && back;
+  const setStep = (s) => { if (steps) form.dataset.step = s; };
+  if (steps) { setStep(1); next.addEventListener('click', () => { setStep(2); back.focus({ preventScroll: true }); track('reserve_step', { step: 2, party_size: T.n }); }); back.addEventListener('click', () => { setStep(1); btns[Math.min(T.n, 10) - 1].focus({ preventScroll: true }); }); }
   form.addEventListener('submit', (e) => {
     e.preventDefault(); if (!date.value) { err.textContent = 'Pick a date.'; err.hidden = false; date.focus(); return; }
     const m = +time.value, hh = String(m / 60 | 0).padStart(2, '0'), mm = String(m % 60).padStart(2, '0');
@@ -95,6 +99,7 @@ const T = { n: 2 };
     const kind = a.dataset.reserve; let d = nowET().date;
     if (kind === 'brunch') { for (let i = 0; i < 8; i++, d = addDays(d, 1)) if ([0, 6].includes(dowOf(d)) && slots(d).some((m) => m < 930)) break; date.value = d; fillTimes(690); } else if (kind === 'dinner') { for (let i = 0; i < 8; i++, d = addDays(d, 1)) if (slots(d).some((m) => m >= 1020)) break; date.value = d; fillTimes(1140); }
     if (T.n > 8) setN(2, true);
+    setStep(kind ? 2 : 1);
     goTo($('#hero'), () => { form.classList.add('ping'); (kind ? time : btns[T.n - 1]).focus({ preventScroll: true }); setTimeout(() => form.classList.remove('ping'), 900); });
   }));
   T.setN = setN;

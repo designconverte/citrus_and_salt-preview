@@ -123,7 +123,8 @@ void main(){float d=length(v);
   /* ---------- estado ---------- */
   const DEG = Math.PI / 180;
   /* desktop: leque abaixo do polvo (angulo a partir do eixo x, sentido horario; raio em fracao da altura do polvo). celular: anel */
-  const ANG = [148, 32, 106, 74, 172, 8, 127, 53], RAD = [0.64, 0.64, 0.88, 0.88, 0.545, 0.545, 0.78, 0.78], ANG_M = [198, 342, 162, 18, 230, 310, 130, 50];
+  const ANG = [148, 32, 106, 74, 172, 8, 127, 53], RAD = [0.64, 0.64, 0.88, 0.88, 0.545, 0.545, 0.78, 0.78], /* celular: polvo grande no meio e os pratos em duas colunas, uma de cada lado (lado, altura em fracao da cena, recuo em px) */
+  MOB = [[-1, 0.12, 0], [1, 0.12, 0], [-1, -0.12, 0], [1, -0.12, 0], [-1, 0.36, 14], [1, 0.36, 14], [-1, -0.36, 14], [1, -0.36, 14]];
   const arms = ANG.map((_, i) => ({ i, g: 0, v: 0, on: false, wait: 0, ph: i * 1.7 + 0.4, lift: 0, tilt: 0, X: new Float32Array(M), Y: new Float32Array(M), HW: new Float32Array(M), sg: 1, split: M, pl: [0, 0, 0], live: false, s0: 0, s1: 0, k0: 0, k1: 0, k2: 0 }));
   /* pontas enroladas da imagem (px da textura, com a margem): centro, raio, amplitude, velocidade, fase */
   const SW = [[906, 143, 78, 0.5, 0.9, 0], [1125, 360, 60, 0.6, 1.2, 1.7], [844, 345, 66, 0.3, 0.8, 3.1], [1058, 755, 76, 0.5, 1.0, 4.4], [412, 962, 82, 0.55, 0.7, 2.2], [250, 1372, 66, 0.6, 1.1, 5.3], [934, 1411, 66, 0.6, 0.95, 0.8]];
@@ -138,8 +139,9 @@ void main(){float d=length(v);
     const { d, w, h } = fit(cv, w0() < 761 ? 2 : 1.5); gl.viewport(0, 0, cv.width, cv.height);
     const mob = w < 761, slot = []; let cx, cy, pd, oh, mode = 'fan';
     const jit = (i, k) => 1 + (((i * 37) % 7) / 6 - 0.5) * k;
-    if (mob) { mode = 'ring'; const top = 60, bot = h - 58; cx = w * 0.5; cy = (top + bot) / 2; pd = clamp(w * 0.135, 44, 64); const rx = w * 0.5 - pd * 0.5 - 8, ry = Math.max(40, (bot - top) / 2 - pd * 0.42); oh = Math.min((bot - top) * 1.02, rx * 1.36);
-      ANG_M.forEach((a, i) => slot.push([cx + Math.cos(a * DEG) * rx * jit(i, 0.09), cy + Math.sin(a * DEG) * ry * jit(i, 0.09)])); }
+    if (mob) { mode = 'cols'; const top = 50, bot = h - 46, use = bot - top; cx = w * 0.5; cy = top + use / 2; pd = clamp(Math.min(w * 0.13, use * 0.232), 34, 60);
+      oh = Math.max(90, Math.min(use, (w - 2 * (pd + 12) - 56) / 0.728));
+      MOB.forEach((m) => slot.push([cx + m[0] * (w / 2 - pd / 2 - 6 - m[2]), cy + m[1] * use])); }
     else {
       /* a coluna de texto (cartao da reserva ou o da lista de Burlington) define onde o polvo cabe */
       const r = cv.getBoundingClientRect(); let right = 0; [card, $('#soon')].forEach((el) => { if (el) { const q = el.getBoundingClientRect(); if (q.width > 0) right = Math.max(right, q.right - r.left); } });

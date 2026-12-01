@@ -70,11 +70,13 @@
       <div class="tbl-n" role="radiogroup" aria-label="How many people, counting you">
         <button type="button" role="radio" aria-checked="false" data-n="1">1</button><button type="button" role="radio" aria-checked="true" data-n="2">2</button><button type="button" role="radio" aria-checked="false" data-n="3">3</button><button type="button" role="radio" aria-checked="false" data-n="4">4</button><button type="button" role="radio" aria-checked="false" data-n="5">5</button><button type="button" role="radio" aria-checked="false" data-n="6">6</button><button type="button" role="radio" aria-checked="false" data-n="7">7</button><button type="button" role="radio" aria-checked="false" data-n="8">8</button><button type="button" role="radio" aria-checked="false" data-n="9">9</button><button type="button" role="radio" aria-checked="false" data-n="10" class="more">10+</button>
       </div>
+      <button type="button" class="lnk tbl-back" id="tblBack">Change party size</button>
       <p class="tbl-line" id="tblLine" aria-live="polite">Two of you. Get the corn and the empanadas.</p>
       <div class="tbl-row" data-mode="table">
         <label class="f"><span>Date</span><input type="date" id="tblDate" required></label>
         <label class="f"><span>Time</span><select id="tblTime"></select></label>
         <button class="btn" type="submit"><span class="t" id="tblBtn">Reserve a table</span></button>
+        <button class="btn tbl-next" type="button" id="tblNext"><span class="t">Next: date and time</span></button>
       </div>
       <div class="tbl-row" data-mode="nine" hidden>
         <a class="btn" href="tel:+16174246711" data-cta="call" data-cta-location="hero-nine"><span class="t">Call (617) 424-6711</span></a>
