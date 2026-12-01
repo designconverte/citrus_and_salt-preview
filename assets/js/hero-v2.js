@@ -343,6 +343,7 @@ void main(){float d=length(v);
     root.classList.add('gl'); ready = true;
   }).catch((e) => console.warn('hero v2', e));
   addEventListener('resize', () => { G = null; });
-  onFrame(hero, (t, dt) => { if (!G) geo(); frame(t, dt); });
+  /* se o desenho falhar de vez, volta a imagem parada do polvo */
+  onFrame(hero, (t, dt) => { if (!G) geo(); frame(t, dt); }, () => { root.classList.remove('gl'); cv.style.visibility = 'hidden'; });
 };
 })();

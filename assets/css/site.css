@@ -72,7 +72,7 @@
 .camo:hover .suck{transform:rotate(180deg) scale(1.1)}
 
 .place{position:relative;background:var(--void);color:var(--salt)}
-.place .stick{position:sticky;top:0;height:100svh;overflow:hidden}
+.place .stick{position:sticky;top:0;height:100svh;overflow:hidden;overflow:clip}
 .place .track{display:flex;align-items:center;gap:clamp(22px,3.4vw,60px);height:100%;width:max-content;padding:74px var(--edge) 0;will-change:transform}
 .pl-intro{flex:none;width:min(86vw,600px)}
 .pl-intro .lead{margin-top:22px}
@@ -318,10 +318,8 @@
  .spot .hours li span:first-child{font-weight:800}
 }
 @media (prefers-reduced-motion:reduce){
- *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
- .place .stick{position:relative;height:auto;overflow-x:auto}
- .place .track{transform:none!important;padding-bottom:40px}
- .day-clock{display:none}
+
+ *,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,outline-color,text-decoration-color,box-shadow,opacity!important}
 }
 .no-js .place .stick{position:relative;height:auto;overflow-x:auto}
 @media (min-width:761px) and (max-width:1100px){.hero-in{width:min(500px,60vw)}.tbl-n{grid-template-columns:repeat(5,1fr);justify-items:center}.tbl-n button{width:min(52px,100%)}.tbl-row{grid-template-columns:1fr 1fr}.tbl-row>.btn{grid-column:1/-1}}

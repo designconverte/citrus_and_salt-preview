@@ -15,16 +15,16 @@ const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload 
 const api = {};
 /* ---------- laco unico, so com o que esta na tela ---------- */
 const loops = [];
-function onFrame(el, fn) {
-  const o = { el, fn, on: false };
+function onFrame(el, fn, fail) {
+  const o = { el, fn, fail, on: false, bad: 0 };
   new IntersectionObserver((e) => { o.on = e[0].isIntersecting; }, { rootMargin: '80px' }).observe(el);
   loops.push(o);
 }
 let last = performance.now();
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  for (const l of loops) if (l.on) l.fn(now / 1000, dt);
-  requestAnimationFrame(tick);
+  requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  /* cada cena isolada: um erro numa nao para as outras; 30 erros seguidos desligam so aquela cena */
+  for (const l of loops) if (l.on && l.bad < 30) { try { l.fn(now / 1000, dt); l.bad = 0; } catch (e) { if (!l.bad++) console.warn('scene', e); if (l.bad === 30 && l.fail) l.fail(); } }
 }
 requestAnimationFrame(tick);
 const prog = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };

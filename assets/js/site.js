@@ -180,7 +180,17 @@ function arms() {
 /* ---------- 3. o lugar: trilho preso + tire a foto ---------- */
 {
   const sec = $('#place'), tr = $('#placeTrack'), cnt = $('#snapN'); let taken = 0;
-  if (!RM) { const size = () => { sec.style.height = innerHeight + Math.max(0, tr.scrollWidth - innerWidth) + 'px'; }; size(); addEventListener('resize', size); addEventListener('load', size); onFrame(sec, () => { tr.style.transform = `translate3d(${-prog(sec) * Math.max(0, tr.scrollWidth - innerWidth)}px,0,0)`; }); }
+  /* vale tambem com Reduzir Movimento: o trilho so anda quando a pessoa rola, 1 para 1 */
+  { const size = () => { sec.style.height = innerHeight + Math.max(0, tr.scrollWidth - innerWidth) + 'px'; }; size(); addEventListener('resize', size); addEventListener('load', size); onFrame(sec, () => { tr.style.transform = `translate3d(${-prog(sec) * Math.max(0, tr.scrollWidth - innerWidth)}px,0,0)`; }); }
+  /* teclado: a foto em foco entra na tela pela rolagem da pagina; o proprio trilho nunca rola por dentro */
+  const stick = tr.parentElement; stick.addEventListener('scroll', () => { if (stick.scrollLeft) stick.scrollLeft = 0; });
+  tr.addEventListener('focusin', (e) => {
+    const r = e.target.getBoundingClientRect(); if (r.left >= 0 && r.right <= innerWidth && !stick.scrollLeft) return;
+    if (!e.target.matches(':focus-visible')) return;
+    stick.scrollLeft = 0; const max = Math.max(1, tr.scrollWidth - innerWidth), x = e.target.getBoundingClientRect().left - tr.getBoundingClientRect().left + r.width / 2 - innerWidth / 2;
+    const y = sec.getBoundingClientRect().top + scrollY + clamp(x / max) * (sec.offsetHeight - innerHeight);
+    if (lenis) lenis.scrollTo(y, { immediate: true }); else scrollTo({ top: y, behavior: 'instant' });
+  });
   const flash = document.createElement('div'); flash.className = 'flash'; document.body.append(flash);
   $$('[data-shot]').forEach((fig, i) => $('button', fig).addEventListener('click', () => {
     if (!RM) flash.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
@@ -191,7 +201,7 @@ function arms() {
 /* ---------- 4. um sabado: o relogio anda com a rolagem ---------- */
 {
   const day = $('#day'), out = $('#dayTime'), clock = $('.day-clock', day), ms = $$('.moment', day), SUN = ['#FFC91D', '#E65FA8', '#D9F2F6'];
-  if (day && !RM) onFrame(day, () => {
+  if (day) onFrame(day, () => {
     const mid = innerHeight * 0.55; let m = 630, si = 0;
     ms.forEach((el, i) => { const r = el.getBoundingClientRect(); if (r.top <= mid) { const p = clamp((mid - r.top) / r.height); m = lerp(+el.dataset.from, +el.dataset.to, p); si = i; } });
     out.textContent = fmt(Math.round(m / 15) * 15); clock.style.setProperty('--sun', SUN[si]);
@@ -279,6 +289,7 @@ function arms() {
       const r = wrap.getBoundingClientRect(), key = !e.detail, x = key ? r.width * 0.5 : e.clientX - r.left, y = key ? r.height * 0.35 : e.clientY - r.top;
       down = false;
       if (G) { G.killTweensOf(btn); G.set(btn, { x: 0, y: 0, rotation: 0, rotationY: 0 }); MOVES[n % MOVES.length](); salt(x, y); }
+      else if (btn.animate) btn.animate([{ transform: 'none' }, { transform: 'scale(1.03,.96)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
       say.textContent = SAY[n % SAY.length]; say.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => say.classList.remove('on'), 2400);
       if (tip) tip.classList.add('off');
       n++; track('doll_poke', { count: n });
@@ -303,6 +314,14 @@ if (!RM && typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') 
   gsap.to('.chef-pic img', { rotate: 50, ease: 'none', scrollTrigger: { trigger: '.chef', start: 'top bottom', end: 'bottom top', scrub: true } });
   gsap.fromTo('.octo-bg', { scale: 1.16 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.octo', start: 'top bottom', end: 'bottom top', scrub: true } });
   gsap.from('.octo-tag', { rotate: 24, scale: 0.4, opacity: 0, duration: 0.9, ease: 'back.out(2)', scrollTrigger: { trigger: '.octo', start: 'top 45%' } });
+  addEventListener('load', () => ScrollTrigger.refresh());
+}
+
+/* Reduzir Movimento: as entradas viram um fade, sem deslocar nada */
+if (RM && typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+  if ('ResizeObserver' in window) { let rt = 0, lastH = document.documentElement.scrollHeight; new ResizeObserver(() => { const hh = document.documentElement.scrollHeight; if (Math.abs(hh - lastH) < 2) return; lastH = hh; clearTimeout(rt); rt = setTimeout(() => ScrollTrigger.refresh(), 220); }).observe(document.body); }
+  $$('.h2,.m-h,.lead,.dishes li,.m-when,.m-pic,.party-card,.tix li,.spot,.faq details,.join,.chef-pic,.end-live,.end-tel').filter((el) => !el.closest('.place,.hero')).forEach((el) => gsap.from(el, { opacity: 0, duration: 0.6, ease: 'none', scrollTrigger: { trigger: el, start: 'top 94%' } }));
   addEventListener('load', () => ScrollTrigger.refresh());
 }
 
