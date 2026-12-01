@@ -26,6 +26,8 @@
 #arms{pointer-events:none}
 .hero-stage .fallback{position:absolute;right:-4%;top:-10%;height:122%;width:auto;max-width:none}
 .gl .hero-stage .fallback{display:none}
+[data-hero=v2] #arms{display:none}
+[data-hero=v2] .hero-stage .fallback{right:9%;top:16%;height:70%}
 .hero-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgb(2 12 16/.82),rgb(2 12 16/.5) 36%,transparent 60%),linear-gradient(0deg,var(--house-deep),transparent 13%),linear-gradient(180deg,rgb(2 12 16/.62),transparent 17%)}
 @media (max-height:780px) and (min-width:761px){.tbl-note span,.hero-alt{display:none}.hero-in{padding-top:84px}}
 @media (max-height:700px) and (min-width:761px){.hero-sub{display:none}.tbl-line{min-height:1.2em}}

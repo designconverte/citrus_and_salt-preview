@@ -301,5 +301,5 @@ if (!RM && typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') 
   addEventListener('load', () => ScrollTrigger.refresh());
 }
 
-CS.sea().catch((e) => console.warn(e)); arms();
+if (root.dataset.hero === 'v2' && window.CSHeroV2) window.CSHeroV2({ n: () => T.n }); else { CS.sea().catch((e) => console.warn(e)); arms(); }
 })();
